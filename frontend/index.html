@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bangkok WebGIS — Transit &amp; Land Use</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- ── Loading overlay ─────────────────────────── -->
+<div id="loading">
+  <div class="spinner"></div>
+  <div id="loadingText">Loading…</div>
+</div>
+
+<!-- ── Hover tooltip ───────────────────────────── -->
+<div id="hoverTip"></div>
+
+<!-- ── Toast ───────────────────────────────────── -->
+<div id="toast"></div>
+
+<!-- ── Map container ───────────────────────────── -->
+<div id="map"></div>
+
+<!-- ───────────────── LEFT PANEL ───────────────── -->
+<div id="panel">
+  <div class="panel-header">
+    <button id="mapThemeToggle" class="theme-toggle-btn" title="Toggle light / dark theme">
+      <i class="bi bi-sun-fill"></i>
+    </button>
+    <h1><span class="logo-mark"></span>Bangkok <em>WebGIS</em></h1>
+    <p>Transit &amp; Land Use · 2566 (2023)</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="layers"><i class="bi bi-layers"></i> Layers</button>
+    <button class="tab-btn" data-tab="stats"><i class="bi bi-bar-chart-fill"></i> Stats</button>
+  </div>
+
+  <div class="panel-body">
+
+    <!-- ═══ TAB: LAYERS ═══ -->
+    <div class="tab-pane active" id="tab-layers">
+
+      <!-- Basemap -->
+      <div class="section">
+        <div class="section-title"><i class="bi bi-map"></i> Basemap</div>
+        <div class="basemap-grid">
+          <button class="bm-btn active" data-bm="cartoLight"><div class="bm-thumb bm-light"></div>Light</button>
+          <button class="bm-btn" data-bm="cartoDark"><div class="bm-thumb bm-dark"></div>Dark</button>
+          <button class="bm-btn" data-bm="osm"><div class="bm-thumb bm-streets"></div>Streets</button>
+          <button class="bm-btn" data-bm="satellite"><div class="bm-thumb bm-sat"></div>Satellite</button>
+        </div>
+      </div>
+
+      <!-- Transit layers -->
+      <div class="section">
+        <div class="section-title"><i class="bi bi-train-front-fill"></i> Transit</div>
+
+        <div class="layer-row">
+          <label class="lt">
+            <input type="checkbox" id="layerBTS" checked>
+            <div class="lt-track"><div class="lt-thumb"></div></div>
+            <div class="lt-label"><i class="bi bi-train-lightrail-front-fill"></i>BTS Skytrain Stations</div>
+          </label>
+        </div>
+        <div class="sub-opts" id="btsOpts">
+          <span class="sub-label">Lines</span>
+          <div class="cat-chips">
+            <div class="cat-chip active" data-bts-line="1"><span class="cat-dot" style="background:#006400"></span>Silom</div>
+            <div class="cat-chip active" data-bts-line="2"><span class="cat-dot" style="background:#3CB371"></span>Sukhumvit</div>
+            <div class="cat-chip active" data-bts-line="3"><span class="cat-dot" style="background:#FFD700"></span>Gold</div>
+          </div>
+        </div>
+
+        <div class="layer-row">
+          <label class="lt">
+            <input type="checkbox" id="layerMRT" checked>
+            <div class="lt-track"><div class="lt-thumb"></div></div>
+            <div class="lt-label"><i class="bi bi-train-front-fill"></i>MRT Metro Stations</div>
+          </label>
+        </div>
+        <div class="sub-opts" id="mrtOpts">
+          <span class="sub-label">Lines</span>
+          <div class="cat-chips">
+            <div class="cat-chip active" data-mrt-line="1"><span class="cat-dot" style="background:#003DA5"></span>Blue</div>
+            <div class="cat-chip active" data-mrt-line="2"><span class="cat-dot" style="background:#7B2D8B"></span>Purple</div>
+            <div class="cat-chip active" data-mrt-line="3"><span class="cat-dot" style="background:#F8C300"></span>Yellow</div>
+          </div>
+        </div>
+
+        <div class="layer-row">
+          <label class="lt">
+            <input type="checkbox" id="layerMRTLines" checked>
+            <div class="lt-track"><div class="lt-thumb"></div></div>
+            <div class="lt-label"><i class="bi bi-bezier2"></i>MRT Route Lines</div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Map data layers -->
+      <div class="section">
+        <div class="section-title"><i class="bi bi-stack"></i> Map Data</div>
+
+        <div class="layer-row">
+          <label class="lt">
+            <input type="checkbox" id="layerLULC">
+            <div class="lt-track"><div class="lt-thumb"></div></div>
+            <div class="lt-label"><i class="bi bi-palette-fill"></i>Land Use / Land Cover</div>
+          </label>
+        </div>
+        <div class="sub-opts" id="lulcOpts" style="display:none">
+          <span class="sub-label">Opacity</span>
+          <div class="opacity-row">
+            <input type="range" id="lulcOpacity" min="0" max="100" value="70">
+            <span id="lulcOpacityVal">70%</span>
+          </div>
+          <div id="lulcLoadNote" style="font-size:10px;color:var(--ink-muted);margin-top:6px">
+            <i class="bi bi-info-circle"></i> Large dataset — may take a moment
+          </div>
+        </div>
+
+        <div class="layer-row">
+          <label class="lt">
+            <input type="checkbox" id="layerDistricts" checked>
+            <div class="lt-track"><div class="lt-thumb"></div></div>
+            <div class="lt-label"><i class="bi bi-hexagon"></i>District Boundaries</div>
+          </label>
+        </div>
+
+        <div class="layer-row">
+          <label class="lt">
+            <input type="checkbox" id="layerRoads">
+            <div class="lt-track"><div class="lt-thumb"></div></div>
+            <div class="lt-label"><i class="bi bi-sign-turn-right-fill"></i>Road Network</div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="section">
+        <div class="section-title"><i class="bi bi-list-columns-reverse"></i> Legend</div>
+        <div id="legend"><span class="legend-empty">Enable layers to see legend.</span></div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: STATS ═══ -->
+    <div class="tab-pane" id="tab-stats">
+      <div class="section">
+        <div class="section-title"><i class="bi bi-train-lightrail-front-fill"></i> BTS Skytrain</div>
+        <div id="statsBTS">
+          <span style="font-size:12px;color:var(--ink-muted)">Loading…</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><i class="bi bi-train-front-fill"></i> MRT Metro</div>
+        <div id="statsMRT">
+          <span style="font-size:12px;color:var(--ink-muted)">Loading…</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><i class="bi bi-info-circle-fill"></i> About</div>
+        <div style="font-size:11px;color:var(--ink-muted);line-height:1.7">
+          <p>Data: Bangkok Transit &amp; Land Use 2566 (2023)</p>
+          <p style="margin-top:6px">Sources: BTS Group, MRTA, Bangkok Metropolitan Administration</p>
+          <p style="margin-top:6px">Map: Leaflet · CartoDB · OpenStreetMap</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<button id="togglePanel" title="Toggle panel"><i class="bi bi-layout-sidebar-inset"></i></button>
+
+<!-- ───────────────── RIGHT INFO PANEL ───────────────── -->
+<div id="infoPanel">
+  <div class="info-header">
+    <div class="info-header-title"><i class="bi bi-info-circle-fill"></i> Details</div>
+    <button id="infoPanelClose" title="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div id="infoPanelContent">
+    <div class="info-section" style="color:var(--ink-muted);font-size:12px;text-align:center;padding:24px 14px">
+      <i class="bi bi-cursor-fill" style="font-size:24px;color:var(--sand-deep);display:block;margin-bottom:6px"></i>
+      Click a station or land use polygon to view details.
+    </div>
+  </div>
+</div>
+
+<!-- ── Scripts ────────────────────────────────────────── -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="map.js"></script>
+<script>
+  initMap();
+  bindUI();
+  buildLegend();
+  loadAllData();
+
+  // ── Theme toggle (light ↔ dark) ──────────────────────
+  (function () {
+    const body = document.body;
+    const btn  = document.getElementById('mapThemeToggle');
+    const icon = btn.querySelector('i');
+
+    function swapBasemap(name) {
+      if (!App.basemaps[name] || App.currentBM === name) return;
+      App.map.removeLayer(App.basemaps[App.currentBM]);
+      App.basemaps[name].addTo(App.map);
+      App.currentBM = name;
+      document.querySelectorAll('.bm-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.bm === name));
+    }
+
+    function apply(theme) {
+      body.dataset.theme = theme;
+      icon.className = theme === 'dark' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
+      if (theme === 'dark' && App.currentBM === 'cartoLight') swapBasemap('cartoDark');
+      if (theme === 'light' && App.currentBM === 'cartoDark')  swapBasemap('cartoLight');
+      localStorage.setItem('bkk-theme', theme);
+    }
+
+    let initial = localStorage.getItem('bkk-theme');
+    if (!initial && window.matchMedia('(prefers-color-scheme: dark)').matches) initial = 'dark';
+    apply(initial || 'light');
+
+    btn.addEventListener('click', () => {
+      apply(body.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+  })();
+</script>
+</body>
+</html>
